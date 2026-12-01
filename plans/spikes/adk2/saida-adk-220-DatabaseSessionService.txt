@@ -1,0 +1,57 @@
+== cenário A: admissão completa, sem sensíveis (time risco) ==
+   [A] situacao=concluido http=None modelo=1 eventos=16 pid=44463
+      pendencias=[]
+      registro(5)=['chat:risco', 'email:conta', 'github:risco', 'nuvem:leitura-basica', 'nuvem:risco-leitura']
+== cenário B: dado faltante + dado inválido + reinício + aprovação (time plataforma, sênior) ==
+   [B1] situacao=aguardando_resposta http=None modelo=1 eventos=4 pid=44656
+      pendencias=['Qual é o time de Beatriz Nunes?']
+      registro(5)=['chat:risco', 'email:conta', 'github:risco', 'nuvem:leitura-basica', 'nuvem:risco-leitura']
+   [B2] situacao=aguardando_resposta http=None modelo=0 eventos=6 pid=44817
+      pendencias=['Qual é o time de Beatriz Nunes?']
+      registro(5)=['chat:risco', 'email:conta', 'github:risco', 'nuvem:leitura-basica', 'nuvem:risco-leitura']
+   [B3] situacao=aguardando_resposta http=None modelo=0 eventos=15 pid=44891
+      pendencias=['Aprovar os acessos sensíveis?']
+      registro(9)=['chat:plataforma', 'chat:risco', 'email:conta', 'github:plataforma', 'github:risco', 'nuvem:deploy-homolog', 'nuvem:infra-leitura', 'nuvem:leitura-basica', 'nuvem:risco-leitura']
+      aprovacao: gestor=Sofia Arantes acessos={'email': [], 'github': ['infraestrutura'], 'chat': [], 'nuvem': []} resposta=None
+   [B4-consulta-em-processo-novo] situacao=aguardando_resposta http=None modelo=0 eventos=15 pid=44935
+      pendencias=['Aprovar os acessos sensíveis?']
+      registro(9)=['chat:plataforma', 'chat:risco', 'email:conta', 'github:plataforma', 'github:risco', 'nuvem:deploy-homolog', 'nuvem:infra-leitura', 'nuvem:leitura-basica', 'nuvem:risco-leitura']
+      aprovacao: gestor=Sofia Arantes acessos={'email': [], 'github': ['infraestrutura'], 'chat': [], 'nuvem': []} resposta=None
+   [B5] situacao=concluido http=None modelo=0 eventos=21 pid=45078
+      pendencias=[]
+      registro(10)=['chat:plataforma', 'chat:risco', 'email:conta', 'github:infraestrutura', 'github:plataforma', 'github:risco', 'nuvem:deploy-homolog', 'nuvem:infra-leitura', 'nuvem:leitura-basica', 'nuvem:risco-leitura']
+      aprovacao: gestor=Sofia Arantes acessos={'email': [], 'github': ['infraestrutura'], 'chat': [], 'nuvem': []} resposta={'aprovado': True}
+   [B6-mesma-resposta] situacao=concluido http=409 modelo=0 eventos=21 pid=45246
+      pendencias=[]
+      registro(10)=['chat:plataforma', 'chat:risco', 'email:conta', 'github:infraestrutura', 'github:plataforma', 'github:risco', 'nuvem:deploy-homolog', 'nuvem:infra-leitura', 'nuvem:leitura-basica', 'nuvem:risco-leitura']
+      aprovacao: gestor=Sofia Arantes acessos={'email': [], 'github': ['infraestrutura'], 'chat': [], 'nuvem': []} resposta={'aprovado': True}
+== cenário C: recusa dos sensíveis ==
+   [C1] situacao=aguardando_resposta http=None modelo=1 eventos=11 pid=45365
+      pendencias=['Aprovar os acessos sensíveis?']
+      registro(10)=['chat:plataforma', 'chat:risco', 'email:conta', 'github:infraestrutura', 'github:plataforma', 'github:risco', 'nuvem:deploy-homolog', 'nuvem:infra-leitura', 'nuvem:leitura-basica', 'nuvem:risco-leitura']
+      aprovacao: gestor=Sofia Arantes acessos={'email': [], 'github': ['infraestrutura'], 'chat': [], 'nuvem': []} resposta=None
+   [C2] situacao=concluido http=None modelo=0 eventos=17 pid=45482
+      pendencias=[]
+      registro(10)=['chat:plataforma', 'chat:risco', 'email:conta', 'github:infraestrutura', 'github:plataforma', 'github:risco', 'nuvem:deploy-homolog', 'nuvem:infra-leitura', 'nuvem:leitura-basica', 'nuvem:risco-leitura']
+      aprovacao: gestor=Sofia Arantes acessos={'email': [], 'github': ['infraestrutura'], 'chat': [], 'nuvem': []} resposta={'aprovado': False}
+== cenário D: desligamento ==
+   [D] situacao=concluido http=None modelo=1 eventos=14 pid=45519
+      pendencias=[]
+      registro(8)=['email:conta', 'github:infraestrutura', 'github:plataforma', 'github:risco', 'nuvem:deploy-homolog', 'nuvem:infra-leitura', 'nuvem:leitura-basica', 'nuvem:risco-leitura']
+== trilha ==
+   contagem por tipo: {'evento': 52, 'saida_do_agente': 4, 'no_executado': 24, 'chamada': 24, 'pergunta': 4, 'resposta': 4}
+   saídas do agente vistas pelo plugin: 4 | com event.output: 0 | com texto: 4
+   respostas vistas pelo plugin: [[{'id': 'd5b37ebff1234c21b43c57266f74a2af', 'resposta': {'texto': 'É do time Jurídico'}}], [{'id': 'b19d4f5051b4487c9b309bd4568a36ad', 'resposta': {'texto': 'plataforma'}}], [{'id': '865ca85dc95646f688855c669195fd00', 'resposta': {'aprovado': True}}], [{'id': '9002ddd1107343a2b3c81823eb16d583', 'resposta': {'aprovado': False}}]]
+   sessão 77701715: execuções por nó={'prover_email': 1, 'prover_github': 1, 'prover_chat': 1, 'prover_nuvem': 1, 'prover_github_sensivel': 1, 'prover_nuvem_sensivel': 1}
+      chamadas por chave: 5 chaves | repetidas: nenhuma
+      efeitos: [('chat:risco', 'criado'), ('email:conta', 'criado'), ('github:risco', 'criado'), ('nuvem:leitura-basica', 'criado'), ('nuvem:risco-leitura', 'criado')]
+   sessão 8445f729: execuções por nó={'prover_email': 1, 'prover_github': 1, 'prover_chat': 1, 'prover_nuvem': 1, 'prover_github_sensivel': 1, 'prover_nuvem_sensivel': 1}
+      chamadas por chave: 5 chaves | repetidas: nenhuma
+      efeitos: [('chat:plataforma', 'ja_existia'), ('email:conta', 'ja_existia'), ('github:plataforma', 'ja_existia'), ('nuvem:deploy-homolog', 'ja_existia'), ('nuvem:infra-leitura', 'ja_existia')]
+   sessão 85846205: execuções por nó={'prover_email': 1, 'prover_github': 1, 'prover_chat': 1, 'prover_nuvem': 1, 'prover_github_sensivel': 1, 'prover_nuvem_sensivel': 1}
+      chamadas por chave: 8 chaves | repetidas: nenhuma
+      efeitos: [('chat:avisos', 'nao_encontrado'), ('chat:geral', 'nao_encontrado'), ('chat:plataforma', 'removido'), ('chat:risco', 'removido'), ('email:conta', 'removido'), ('github:plataforma', 'removido'), ('github:risco', 'removido'), ('nuvem:*', 'nao_encontrado')]
+   sessão b7e90a8c: execuções por nó={'prover_email': 1, 'prover_github': 1, 'prover_chat': 1, 'prover_nuvem': 1, 'prover_github_sensivel': 1, 'prover_nuvem_sensivel': 1}
+      chamadas por chave: 6 chaves | repetidas: nenhuma
+      efeitos: [('chat:plataforma', 'criado'), ('email:conta', 'ja_existia'), ('github:infraestrutura', 'criado'), ('github:plataforma', 'criado'), ('nuvem:deploy-homolog', 'criado'), ('nuvem:infra-leitura', 'criado')]
+diretório: /tmp/adk-spike.j1hYBr
