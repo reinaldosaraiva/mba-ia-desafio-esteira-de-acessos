@@ -63,4 +63,4 @@ Criado em 2026-12-01 com autorização do dono: `https://github.com/reinaldosara
 
 ## Commit
 
-Registrado no fechamento, logo abaixo.
+`566c367` na branch `chore/plano-p001-design`, trazido para `main` com `merge --no-ff`. Cobre só os artefatos desta sessão: `plans/`, o bump de versão no `pyproject.toml` e o `uv.lock`. O commit que registra este hash é um segundo commit de documentação na mesma branch.
