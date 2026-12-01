@@ -1,0 +1,22 @@
+== cenário A: admissão completa, sem sensíveis (time risco) ==
+   [A] situacao=concluido http=None modelo=1 eventos=16 pid=45872
+      pendencias=[]
+      registro(5)=['chat:risco', 'email:conta', 'github:risco', 'nuvem:leitura-basica', 'nuvem:risco-leitura']
+== cenário B: dado faltante + dado inválido + reinício + aprovação (time plataforma, sênior) ==
+   [B1] situacao=aguardando_resposta http=None modelo=1 eventos=4 pid=46045
+      pendencias=['Qual é o time de Beatriz Nunes?']
+      registro(5)=['chat:risco', 'email:conta', 'github:risco', 'nuvem:leitura-basica', 'nuvem:risco-leitura']
+   [B2] situacao=aguardando_resposta http=None modelo=0 eventos=6 pid=46147
+      pendencias=['Qual é o time de Beatriz Nunes?']
+      registro(5)=['chat:risco', 'email:conta', 'github:risco', 'nuvem:leitura-basica', 'nuvem:risco-leitura']
+   [B3] situacao=aguardando_resposta http=None modelo=0 eventos=15 pid=46214
+      pendencias=['Aprovar os acessos sensíveis?']
+      registro(9)=['chat:plataforma', 'chat:risco', 'email:conta', 'github:plataforma', 'github:risco', 'nuvem:deploy-homolog', 'nuvem:infra-leitura', 'nuvem:leitura-basica', 'nuvem:risco-leitura']
+Traceback (most recent call last):
+  File "/Users/reinaldosaraiva/workspace/mba-ia-desafio-esteira-de-acessos/plans/spikes/adk2/resumo.py", line 20, in <module>
+    main()
+  File "/Users/reinaldosaraiva/workspace/mba-ia-desafio-esteira-de-acessos/plans/spikes/adk2/resumo.py", line 14, in main
+    print(f"      aprovacao: gestor={a['gestor']} acessos={a['acessos']} resposta={a['resposta']}")
+                                                                                   ~^^^^^^^^^^^^
+KeyError: 'resposta'
+exit=1 (ver acima)
