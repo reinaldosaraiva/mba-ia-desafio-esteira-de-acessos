@@ -95,4 +95,4 @@ Paráfrases (passo 16, só com modelo real): "A Carla Mendes começa no time de 
 
 ## Commit
 
-Registrado no fechamento, logo abaixo.
+Fechamento: `d766f8f` na branch `docs/esteira-entrega-final`, trazido para `main` com `merge --no-ff`. Cobre só os artefatos desta sessão que faltavam: os results com o veredito PASS, o handoff final, o quadro, o ponteiro e o bump de versão. As mudanças de código, de script e de README da rodada estão em `57ffc40`, `a0536f2`, `d8d5499`, `43d70d2` e `846dce1`, já em `main`. O commit que registra este hash é um segundo commit de documentação na mesma branch.
