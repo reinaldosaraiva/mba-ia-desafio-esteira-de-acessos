@@ -248,17 +248,31 @@ def novos(registro_atual: list[dict[str, Any]], fluxo: Fluxo) -> list[dict[str, 
     return registro_atual[fluxo.antes :]
 
 
+def _cronometrar(rotulo: str, chamada: Callable[[], httpx.Response]) -> httpx.Response:
+    """Faz a chamada e imprime quanto ela levou: com o modelo real, é aí que está a latência."""
+    inicio = time.monotonic()
+    resposta = chamada()
+    print(f"      {rotulo}: {resposta.status_code} em {time.monotonic() - inicio:.1f} s")
+    return resposta
+
+
 def abrir(texto: str) -> dict[str, Any]:
-    resposta = httpx.post(f"{API}/pedidos", json={"texto": texto}, timeout=TEMPO_MAXIMO)
+    resposta = _cronometrar(
+        "POST /pedidos",
+        lambda: httpx.post(f"{API}/pedidos", json={"texto": texto}, timeout=TEMPO_MAXIMO),
+    )
     conferir(resposta.status_code == 201, f"POST /pedidos respondeu {resposta.status_code}")
     return resposta.json()
 
 
 def responder(pedido_id: str, pendencia_id: str, resposta: dict[str, Any]) -> httpx.Response:
-    return httpx.post(
-        f"{API}/pedidos/{pedido_id}/respostas",
-        json={"pendencia_id": pendencia_id, "resposta": resposta},
-        timeout=TEMPO_MAXIMO,
+    return _cronometrar(
+        "POST /pedidos/{id}/respostas",
+        lambda: httpx.post(
+            f"{API}/pedidos/{pedido_id}/respostas",
+            json={"pendencia_id": pendencia_id, "resposta": resposta},
+            timeout=TEMPO_MAXIMO,
+        ),
     )
 
 
@@ -798,6 +812,78 @@ def passo_15(fluxo: Fluxo) -> str:
     return "pedido falhou com o motivo na trilha e nada criado; o pedido seguinte concluiu"
 
 
+def passo_16(fluxo: Fluxo) -> str:
+    """Paráfrases dos pedidos do avaliador: a extração aguenta outra redação?
+
+    Só vale com o modelo real: o modelo falso ignora o texto do pedido e
+    passaria sem provar nada.
+    """
+    if fluxo.modelo_falso:
+        raise NaoConferido("o passo 16 mede a extração do modelo real: rode sem --modelo-falso")
+    marcar(fluxo)
+
+    visao = abrir("A Carla Mendes começa no time de Risco como engenheira de software plena.")
+    conferir(visao["situacao"] == "concluido", f"paráfrase 1: situação {visao['situacao']}")
+    conferir(
+        visao["pedido"]["tipo"] == "admissao"
+        and visao["pedido"]["pessoa"] == "Carla Mendes"
+        and visao["pedido"]["time"] == "risco"
+        and visao["pedido"]["cargo"] == "engenheiro-de-software"
+        and visao["pedido"]["nivel"] == "pleno",
+        f"paráfrase 1 extraiu errado: {visao['pedido']}",
+    )
+
+    marcar(fluxo)
+    visao = abrir("Novo colaborador: Rodrigo Salles, analista de produto pleno. Começa na segunda.")
+    conferir(
+        visao["situacao"] == "aguardando_resposta", f"paráfrase 2: situação {visao['situacao']}"
+    )
+    conferir(
+        visao["pendencia"]["tipo"] == "dado_faltante"
+        and visao["pedido"]["time"] is None
+        and visao["pedido"]["cargo"] == "analista-de-produto"
+        and visao["pedido"]["nivel"] == "pleno",
+        f"paráfrase 2 extraiu errado: {visao['pedido']} / {visao['pendencia']}",
+    )
+    conferir(not novos(registro(), fluxo), "a paráfrase 2 mexeu nos sistemas antes de saber o time")
+
+    visao = abrir("O Marcos Vieira sai da empresa no dia 30/04.")
+    conferir(visao["situacao"] == "concluido", f"paráfrase 3: situação {visao['situacao']}")
+    conferir(
+        visao["pedido"]["tipo"] == "desligamento" and visao["pedido"]["pessoa"] == "Marcos Vieira",
+        f"paráfrase 3 extraiu errado: {visao['pedido']}",
+    )
+    conferir(
+        verificador("marcos.vieira@nimbus.dev", "--desligado") == 0, "o Marcos ficou com acesso"
+    )
+    return "três paráfrases extraíram certo: admissão completa, admissão sem time e desligamento"
+
+
+def _trechos_de_codigo_do_readme(readme: str) -> list[tuple[str, str]]:
+    """Cada bloco Python do README, com o arquivo de `esteira/` citado antes dele.
+
+    Vários blocos seguidos valem para a última citação. O que o README aponta
+    como prova de uma garantia precisa existir no arquivo que ele nomeia.
+    """
+    trechos: list[tuple[str, str]] = []
+    arquivo = ""
+    bloco: list[str] | None = None
+    for linha in readme.splitlines():
+        if bloco is not None:
+            if linha.startswith("```"):
+                trechos.append((arquivo, "\n".join(bloco) + "\n"))
+                bloco = None
+            else:
+                bloco.append(linha)
+            continue
+        citado = re.search(r"`(esteira/[\w./]+\.py)`", linha)
+        if citado:
+            arquivo = citado.group(1)
+        if linha.startswith("```python"):
+            bloco = []
+    return trechos
+
+
 def _git(*argumentos: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(["git", *argumentos], cwd=RAIZ, capture_output=True, text=True)
 
@@ -826,6 +912,12 @@ def passo_12(fluxo: Fluxo) -> str:
     )
     if fluxo.readme_final:
         readme = (RAIZ / "README.md").read_text(encoding="utf-8")
+        for arquivo, trecho in _trechos_de_codigo_do_readme(readme):
+            fonte = (RAIZ / arquivo).read_text(encoding="utf-8")
+            conferir(
+                trecho in fonte,
+                f"o README cita um trecho que não está em {arquivo}: {trecho[:60]!r}",
+            )
         conferir(
             all(secao in readme for secao in ("## Arquitetura", "## Garantias", "## Como rodar")),
             "README sem as três seções",
