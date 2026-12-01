@@ -8,9 +8,13 @@ repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6
     hooks:
+      # Só arquivos Python: o formatador não deve reescrever os trechos de
+      # código citados no README, que são cópias literais e não programas.
       - id: ruff-check
+        types_or: [python, pyi]
         args: [--fix]
       - id: ruff-format
+        types_or: [python, pyi]
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
     hooks:
