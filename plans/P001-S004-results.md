@@ -88,4 +88,4 @@ Pedido ao dono: autorizar `git push origin main --tags` para o fork `https://git
 
 ## Commit
 
-Registrado no fechamento, logo abaixo.
+Estado BLOCKED: `43d70d2` na branch `docs/esteira-fechamento-s004`, trazido para `main` com `merge --no-ff`. Cobre só os artefatos desta sessão que já existem: `README.md`, `plans/` (results, handoff, plano, quadro, ponteiro), os recibos do Jev e o bump de versão. As mudanças de código e de script da rodada estão em `57ffc40`, `a0536f2` e `d8d5499`, já em `main`. O commit que registra este hash é um segundo commit de documentação na mesma branch. No fechamento PASS, esta seção passa a trazer também o commit do fechamento e a URL do fork.
