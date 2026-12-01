@@ -17,9 +17,11 @@ class PedidoBruto(BaseModel):
 
     Dado ausente vem como texto vazio, para o esquema ter só strings e não
     depender de campo anulável na saída estruturada do Gemini.
-    """
 
-    model_config = ConfigDict(extra="forbid")
+    Sem `extra="forbid"` de propósito: ele acrescentaria
+    `additionalProperties` ao esquema, que o `google-genai` 2.34 serializa
+    em snake_case e a API do Gemini recusa com 400.
+    """
 
     tipo: TipoDePedido = Field(description='"admissao" ou "desligamento", conforme o pedido')
     pessoa: str = Field(
