@@ -118,6 +118,7 @@ O objeto devolvido pelas três rotas de pedido tem sempre cinco campos: `pedido_
 4. **Junção morta.** Nó que só é alcançado pela aprovação nunca conclui no desligamento e a junção nunca dispara. Contorno: os nós sensíveis também recebem a rota do desligamento, sem nada a fazer ali.
 5. **`SqliteSessionService` perde uma chave nula do estado depois do reinício** (na 2.2.0). Contorno: sessões em `DatabaseSessionService`.
 6. **`yield` não encerra a função do nó.** Quem itera consome o gerador até o fim; todo `yield` de dado precisa de `return` logo depois.
+7. **`additionalProperties` no esquema de saída.** O `google-genai` 2.34 (último 2.x; o ADK 2.2.0 exige `<3`) serializa o esquema com nomes em snake_case, e a API do Gemini responde 400 `Unknown name "additional_properties"`. O campo nasce do `extra="forbid"` do Pydantic. Contorno: o esquema de saída (`esteira/estado.py`, `PedidoBruto`) não usa `extra="forbid"`, e `tests/test_estado.py` impede que ele volte.
 
 ### Limites conhecidos
 
@@ -321,7 +322,7 @@ uv run nimbus-verificar --pessoa carla.mendes@nimbus.dev --time risco --cargo en
 
 O padrão é `gemini-4-hydrogen`, com raciocínio no nível baixo e temperatura zero. Para desenvolver sem gastar a cota do modelo da entrega, `gemini-3.5-flash-lite` também tem plano gratuito e serve para a extração. A esteira faz uma chamada ao modelo por pedido, mais as tentativas em caso de erro passageiro.
 
-O que já foi conferido, e com qual modelo, está registrado nos resultados da rodada de entrega, em `plans/`. Até o fechamento desta versão, o fluxo completo (passos 1 a 15) foi conferido com o modelo de respostas prontas; a medição de latência e as paráfrases dependem do modelo real e são as primeiras coisas a rodar depois de preencher o `.env`.
+Medido em 2026-12-01 com `gemini-4-hydrogen`: cada pedido levou de 2 a 7 segundos, e o fluxo do avaliador inteiro (passos 1 a 12 mais as três paráfrases) levou de 40 a 55 segundos. `gemini-3.5-flash-lite` respondeu em cerca de 1 segundo às mesmas extrações. Os dois extraíram certo os pedidos do avaliador e as três paráfrases. O detalhe de cada pedido está nos resultados da rodada de entrega, em `plans/`.
 
 ### Testes e verificação
 
