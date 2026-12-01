@@ -1,0 +1,33 @@
+{
+  "advisory": true,
+  "attempted_calls": 1,
+  "confidence": 0.87,
+  "decision": "supported",
+  "decision_origin": "jev",
+  "execution_status": "completed",
+  "latency_ms": 613.496,
+  "lifecycle_authority": false,
+  "model": "jev-1.13.0",
+  "operational_error": null,
+  "operational_errors": [],
+  "outcome": "valid",
+  "probabilities": {
+    "contradicted": 0.07,
+    "insufficient": 0.02,
+    "supported": 0.9,
+    "unsupported": 0.01
+  },
+  "request_sha256": "4601ee3600bc711b623c9f843940e875e4cf4633623060d3f98d1bc34d53d3cf",
+  "requested_model": "jev-1.13.0",
+  "requires_review": true,
+  "usage": {
+    "billed_cost": "unknown",
+    "cached_input_tokens": "unknown",
+    "hard_cap_verified": false,
+    "input_token_overshoot": 0,
+    "input_tokens": 6198,
+    "nominal_input_token_budget": 12000,
+    "output_tokens": 54,
+    "status": "complete"
+  }
+}

@@ -13,4 +13,4 @@
 | P001-S001 | COMPLETE | Pesquisa do ADK 2.2.0, spike da mecânica e design congelado (GO) |
 | P001-S002 | COMPLETE | Fatia vertical com modelo falso: API, grafo, política, quatro sistemas em paralelo, desligamento (PASS) |
 | P001-S003 | COMPLETE | Espera humana, retomada após reinício, 409 e trilha de auditoria (PASS) |
-| P001-S004 | IN_PROGRESS | Agente Gemini real, fluxo do avaliador 1 a 12, README final e entrega no fork (PASS) |
+| P001-S004 | BLOCKED | Agente Gemini real, fluxo do avaliador 1 a 12, README final e entrega no fork (aguarda autorização do push) |

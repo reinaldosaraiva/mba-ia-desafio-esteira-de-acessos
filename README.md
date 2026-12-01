@@ -322,7 +322,7 @@ uv run nimbus-verificar --pessoa carla.mendes@nimbus.dev --time risco --cargo en
 
 O padrão é `gemini-4-hydrogen`, com raciocínio no nível baixo e temperatura zero. Para desenvolver sem gastar a cota do modelo da entrega, `gemini-3.5-flash-lite` também tem plano gratuito e serve para a extração. A esteira faz uma chamada ao modelo por pedido, mais as tentativas em caso de erro passageiro.
 
-Medido em 2026-12-01 com `gemini-4-hydrogen`: cada pedido levou de 2 a 7 segundos, e o fluxo do avaliador inteiro (passos 1 a 12 mais as três paráfrases) levou de 40 a 55 segundos. `gemini-3.5-flash-lite` respondeu em cerca de 1 segundo às mesmas extrações. Os dois extraíram certo os pedidos do avaliador e as três paráfrases. O detalhe de cada pedido está nos resultados da rodada de entrega, em `plans/`.
+Medido em 2026-12-01 com `gemini-4-hydrogen`: cada pedido levou de 2 a 7 segundos, e o fluxo do avaliador inteiro (passos 1 a 12 mais as três paráfrases) levou de 40 a 55 segundos. `gemini-3.5-flash-lite` respondeu em cerca de 1 segundo às mesmas extrações. Os dois extraíram certo os pedidos do avaliador e as três paráfrases. O detalhe de cada pedido está em `plans/P001-S004-results.md`.
 
 ### Testes e verificação
 
