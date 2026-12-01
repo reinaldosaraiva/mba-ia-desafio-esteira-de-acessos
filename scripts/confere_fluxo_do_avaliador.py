@@ -37,7 +37,10 @@ RAIZ = Path(__file__).resolve().parent.parent
 API = "http://localhost:8000"
 SISTEMAS = "http://localhost:8100"
 COMMIT_BASE = "9acdff9"
+# Abrir um pedido ou responder uma pendência roda o fluxo inteiro, com modelo e
+# escritas lentas. As leituras (situação, trilha, registro) são rápidas.
 TEMPO_MAXIMO = 300.0
+TEMPO_DE_LEITURA = 30.0
 
 # O que o modelo falso responde para cada pedido, pela pessoa citada no texto.
 SAIDAS_FALSAS = {
@@ -72,6 +75,21 @@ SAIDAS_FALSAS = {
     "Renata Duarte": {
         "tipo": "admissao",
         "pessoa": "Renata Duarte",
+        "time": "pagamentos",
+        "cargo": "analista-de-produto",
+        "nivel": "junior",
+    },
+    # Sem time, sem cargo e sem nível: o RH responde uma coisa de cada vez (passos 13 e 14).
+    "Tatiana Rocha": {
+        "tipo": "admissao",
+        "pessoa": "Tatiana Rocha",
+        "time": "",
+        "cargo": "",
+        "nivel": "",
+    },
+    "Vera Lopes": {
+        "tipo": "admissao",
+        "pessoa": "Vera Lopes",
         "time": "pagamentos",
         "cargo": "analista-de-produto",
         "nivel": "junior",
@@ -133,14 +151,20 @@ class Api:
     def caminho_do_log(self) -> str:
         return self._log.name
 
+    def _ambiente(self, sem_tabela: bool) -> dict[str, str]:
+        if not sem_tabela:
+            return dict(self._env)
+        return {nome: valor for nome, valor in self._env.items() if nome != "GEMINI_SAIDAS_FALSAS"}
+
     def _apagar_log(self) -> None:
         if self._log is not None:
             Path(self._log.name).unlink(missing_ok=True)
             self._log = None
 
-    def subir(self) -> None:
-        # No reinício do passo 7 sobra o log da vida anterior da API: ele vai
-        # embora, e só o da última vida continua contando a rodada.
+    def subir(self, *, sem_tabela: bool = False) -> None:
+        """Sobe a API. `sem_tabela` é a configuração quebrada do passo 15."""
+        # No reinício sobra o log da vida anterior da API: ele vai embora, e só
+        # o da última vida continua contando a rodada.
         self._apagar_log()
         # O arquivo precisa ficar aberto enquanto a API viver: é ela quem escreve nele.
         self._log = tempfile.NamedTemporaryFile(  # noqa: SIM115
@@ -158,7 +182,7 @@ class Api:
                 "8000",
             ],
             cwd=RAIZ,
-            env=self._env,
+            env=self._ambiente(sem_tabela),
             stdout=self._log,
             stderr=subprocess.STDOUT,
         )
@@ -185,9 +209,9 @@ class Api:
             processo.kill()
             processo.wait(timeout=10)
 
-    def reiniciar(self) -> None:
+    def reiniciar(self, *, sem_tabela: bool = False) -> None:
         self.parar()
-        self.subir()
+        self.subir(sem_tabela=sem_tabela)
 
     def encerrar(self, guardando_o_log: bool) -> None:
         """Para a API. O log só fica em disco quando a rodada teve problema, para investigar."""
@@ -212,7 +236,7 @@ class Fluxo:
 
 
 def registro() -> list[dict[str, Any]]:
-    return httpx.get(f"{SISTEMAS}/admin/registro", timeout=30).json()
+    return httpx.get(f"{SISTEMAS}/admin/registro", timeout=TEMPO_DE_LEITURA).json()
 
 
 def marcar(fluxo: Fluxo) -> None:
@@ -239,7 +263,9 @@ def responder(pedido_id: str, pendencia_id: str, resposta: dict[str, Any]) -> ht
 
 
 def estado(email: str) -> dict[str, Any]:
-    return httpx.get(f"{SISTEMAS}/admin/estado", params={"email": email}, timeout=30).json()
+    return httpx.get(
+        f"{SISTEMAS}/admin/estado", params={"email": email}, timeout=TEMPO_DE_LEITURA
+    ).json()
 
 
 def papeis(estado_de_alguem: dict[str, Any]) -> set[str]:
@@ -270,7 +296,9 @@ def verificador(pessoa: str, *argumentos: str) -> int:
 
 
 def falhas(configuracao: dict[str, Any]) -> None:
-    httpx.post(f"{SISTEMAS}/admin/falhas", json=configuracao, timeout=30).raise_for_status()
+    httpx.post(
+        f"{SISTEMAS}/admin/falhas", json=configuracao, timeout=TEMPO_DE_LEITURA
+    ).raise_for_status()
 
 
 def _momento(iso: str) -> datetime:
@@ -293,7 +321,7 @@ def ha_intervalos_sobrepostos(chamadas: list[dict[str, Any]]) -> bool:
 
 def passo_1(fluxo: Fluxo) -> str:
     """Do clone limpo: reset e estado inicial do Marcos."""
-    httpx.post(f"{SISTEMAS}/admin/reset", timeout=30).raise_for_status()
+    httpx.post(f"{SISTEMAS}/admin/reset", timeout=TEMPO_DE_LEITURA).raise_for_status()
     conferir(
         estado("marcos.vieira@nimbus.dev")
         == {
@@ -391,7 +419,7 @@ def passo_4(fluxo: Fluxo) -> str:
 
 
 def _pendencia(pedido_id: str) -> str:
-    visao = httpx.get(f"{API}/pedidos/{pedido_id}", timeout=30).json()
+    visao = httpx.get(f"{API}/pedidos/{pedido_id}", timeout=TEMPO_DE_LEITURA).json()
     if visao["pendencia"] is None:
         raise NaoConferido(f"o pedido {pedido_id} não tem pendência aberta")
     return visao["pendencia"]["id"]
@@ -460,7 +488,7 @@ def passo_7(fluxo: Fluxo) -> str:
     fluxo.pedidos["tiago"] = pedido_id
 
     fluxo.api.reiniciar()
-    depois = httpx.get(f"{API}/pedidos/{pedido_id}", timeout=30).json()
+    depois = httpx.get(f"{API}/pedidos/{pedido_id}", timeout=TEMPO_DE_LEITURA).json()
     conferir(depois["situacao"] == "aguardando_resposta", "a pendência sumiu com o reinício")
     conferir(depois["pendencia"]["id"] == pendencia_id, "a pendência mudou de id com o reinício")
 
@@ -570,7 +598,7 @@ def passo_10(fluxo: Fluxo) -> str:
 def passo_11(fluxo: Fluxo) -> str:
     """Trilha do Tiago e consultas ao diretório registradas."""
     pedido_id = fluxo.pedidos.get("tiago") or _faltou("o passo 7")
-    trilha = httpx.get(f"{API}/pedidos/{pedido_id}/trilha", timeout=30).json()
+    trilha = httpx.get(f"{API}/pedidos/{pedido_id}/trilha", timeout=TEMPO_DE_LEITURA).json()
     etapas = [evento["etapa"] for evento in trilha]
     conferir("pedido_estruturado" in etapas, "a trilha não traz o pedido estruturado")
     conferir("decisao_do_gestor" in etapas, "a trilha não traz a decisão do gestor")
@@ -593,6 +621,181 @@ def passo_11(fluxo: Fluxo) -> str:
         "falta var/diretorio-consultas.log",
     )
     return f"{len(trilha)} eventos na trilha; {len(chamadas)} chamadas com resultado"
+
+
+def _trilha(pedido_id: str) -> list[dict[str, Any]]:
+    return httpx.get(f"{API}/pedidos/{pedido_id}/trilha", timeout=TEMPO_DE_LEITURA).json()
+
+
+def _pedido(pedido_id: str) -> dict[str, Any]:
+    return httpx.get(f"{API}/pedidos/{pedido_id}", timeout=TEMPO_DE_LEITURA).json()
+
+
+def passo_13(fluxo: Fluxo) -> str:
+    """Três dados faltantes, uma pergunta por vez, com a API reiniciada no meio."""
+    if fluxo.api is None or not fluxo.modelo_falso:
+        raise NaoConferido("o passo 13 reinicia a API: rode com --subir-api --modelo-falso")
+    visao = abrir("Admissão da Tatiana Rocha, começa em breve.")
+    conferir(visao["situacao"] == "aguardando_resposta", f"situação {visao['situacao']}")
+    pedido_id = visao["pedido_id"]
+    perguntas = [visao["pendencia"]]
+
+    # Primeira resposta: o time. A pergunta seguinte é sobre o cargo.
+    visao = responder(pedido_id, perguntas[-1]["id"], {"texto": "É do time de Pagamentos"}).json()
+    conferir(
+        visao["situacao"] == "aguardando_resposta",
+        f"após o time a situação foi {visao['situacao']}",
+    )
+    conferir(
+        "cargo" in visao["pendencia"]["mensagem"],
+        f"a segunda pergunta não é o cargo: {visao['pendencia']}",
+    )
+    perguntas.append(visao["pendencia"])
+
+    fluxo.api.reiniciar()
+    depois = _pedido(pedido_id)
+    conferir(
+        depois["situacao"] == "aguardando_resposta", "a pergunta do cargo sumiu com o reinício"
+    )
+    conferir(depois["pendencia"]["id"] == perguntas[-1]["id"], "a pergunta do cargo mudou de id")
+
+    visao = responder(pedido_id, perguntas[-1]["id"], {"texto": "analista de produto"}).json()
+    conferir(
+        visao["situacao"] == "aguardando_resposta",
+        f"após o cargo a situação foi {visao['situacao']}",
+    )
+    conferir(
+        "nível" in visao["pendencia"]["mensagem"],
+        f"a terceira pergunta não é o nível: {visao['pendencia']}",
+    )
+    perguntas.append(visao["pendencia"])
+
+    visao = responder(pedido_id, perguntas[-1]["id"], {"texto": "júnior"}).json()
+    conferir(visao["situacao"] == "concluido", f"após o nível a situação foi {visao['situacao']}")
+    conferir(
+        len({pergunta["id"] for pergunta in perguntas}) == 3,
+        "as três perguntas não têm ids distintos",
+    )
+    conferir(
+        verificador(
+            "tatiana.rocha@nimbus.dev",
+            "--time",
+            "pagamentos",
+            "--cargo",
+            "analista-de-produto",
+            "--nivel",
+            "junior",
+        )
+        == 0,
+        "o verificador da Tatiana não saiu com 0",
+    )
+    trilha = _trilha(pedido_id)
+    etapas = [evento["etapa"] for evento in trilha]
+    conferir(
+        etapas.count("pergunta_ao_rh") == 3,
+        f"a trilha tem {etapas.count('pergunta_ao_rh')} perguntas, não 3",
+    )
+    conferir(
+        etapas.count("resposta_do_rh") == 3,
+        f"a trilha tem {etapas.count('resposta_do_rh')} respostas, não 3",
+    )
+    horarios = [evento["horario"] for evento in trilha]
+    conferir(horarios == sorted(horarios), "a trilha não está em ordem depois do reinício")
+    fluxo.pedidos["tatiana"] = pedido_id
+    return (
+        "time, cargo e nível perguntados um por vez; reinício no meio; "
+        "trilha com 3 perguntas e 3 respostas"
+    )
+
+
+def passo_14(fluxo: Fluxo) -> str:
+    """Respostas que não podem valer: 409, 409 e 422, sem tocar os sistemas."""
+    if not fluxo.modelo_falso:
+        raise NaoConferido(
+            "o passo 14 depende das respostas do modelo falso: rode com --modelo-falso"
+        )
+    aberto = abrir("Admissão da Tatiana Rocha, para o time de Risco.")
+    conferir(aberto["situacao"] == "aguardando_resposta", f"situação {aberto['situacao']}")
+    outro_id = aberto["pedido_id"]
+    pendencia_de_outro = aberto["pendencia"]["id"]
+    concluido = fluxo.pedidos.get("tatiana")
+    if concluido is None:
+        raise NaoConferido(
+            "o passo 14 usa o pedido concluído do passo 13: rode os dois na mesma rodada"
+        )
+
+    marcar(fluxo)
+    inexistente = responder(outro_id, "0" * 32, {"texto": "qualquer"})
+    # A pendência aberta de um pedido, respondida em outro pedido que já concluiu.
+    em_outro_pedido = responder(concluido, pendencia_de_outro, {"texto": "qualquer"})
+    vazia = responder(outro_id, pendencia_de_outro, {"texto": ""})
+    conferir(
+        inexistente.status_code == 409, f"pendência inexistente recebeu {inexistente.status_code}"
+    )
+    conferir(
+        em_outro_pedido.status_code == 409,
+        f"pendência de outro pedido num pedido concluído recebeu {em_outro_pedido.status_code}",
+    )
+    conferir(
+        _pedido(concluido)["situacao"] == "concluido",
+        "o pedido concluído deixou de estar concluído",
+    )
+    conferir(vazia.status_code == 422, f"resposta vazia recebeu {vazia.status_code}")
+    conferir(not novos(registro(), fluxo), "resposta recusada gerou chamada aos sistemas")
+    conferir(
+        _pedido(outro_id)["situacao"] == "aguardando_resposta",
+        "o pedido aberto mudou com respostas recusadas",
+    )
+    return (
+        "pendência inexistente e pendência de outro pedido recebem 409; "
+        "resposta vazia recebe 422; nada muda"
+    )
+
+
+def passo_15(fluxo: Fluxo) -> str:
+    """API mal configurada: o pedido falha com o motivo na trilha e não contamina o seguinte."""
+    if fluxo.api is None or not fluxo.modelo_falso:
+        raise NaoConferido(
+            "o passo 15 reinicia a API com outra configuração: rode com --subir-api --modelo-falso"
+        )
+    fluxo.api.reiniciar(sem_tabela=True)
+    marcar(fluxo)
+    quebrado = abrir("Admissão da Vera Lopes, analista de produto júnior no time de Pagamentos.")
+    conferir(
+        quebrado["situacao"] == "falhou",
+        f"sem a tabela do modelo falso a situação foi {quebrado['situacao']}",
+    )
+    falha = next(
+        (e["detalhe"] for e in _trilha(quebrado["pedido_id"]) if e["etapa"] == "falha"), None
+    )
+    conferir(
+        falha is not None and "GEMINI_SAIDAS_FALSAS" in str(falha),
+        f"a trilha não explica a falha: {falha}",
+    )
+    conferir(not novos(registro(), fluxo), "o pedido que falhou chamou os sistemas")
+    conferir(
+        sem_acesso(estado("vera.lopes@nimbus.dev")), "a Vera recebeu acesso num pedido que falhou"
+    )
+
+    fluxo.api.reiniciar()
+    visao = abrir("Admissão da Vera Lopes, analista de produto júnior no time de Pagamentos.")
+    conferir(
+        visao["situacao"] == "concluido", f"com a API certa a situação foi {visao['situacao']}"
+    )
+    conferir(
+        verificador(
+            "vera.lopes@nimbus.dev",
+            "--time",
+            "pagamentos",
+            "--cargo",
+            "analista-de-produto",
+            "--nivel",
+            "junior",
+        )
+        == 0,
+        "o verificador da Vera não saiu com 0",
+    )
+    return "pedido falhou com o motivo na trilha e nada criado; o pedido seguinte concluiu"
 
 
 def _git(*argumentos: str) -> subprocess.CompletedProcess[str]:
@@ -682,6 +885,11 @@ def main() -> int:
         except httpx.HTTPError as erro:
             print(f"A API NÃO ESTÁ NO AR em {API}: {erro}")
             return 2
+
+    if 1 not in pedidos:
+        # Os passos contam com o estado inicial dos sistemas, que só o passo 1
+        # restaura. Rodada sem o passo 1 faz o reset antes de começar.
+        httpx.post(f"{SISTEMAS}/admin/reset", timeout=TEMPO_DE_LEITURA).raise_for_status()
 
     divergencias = nao_conferidos = 0
     try:
