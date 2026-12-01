@@ -119,6 +119,13 @@ O objeto devolvido pelas três rotas de pedido tem sempre cinco campos: `pedido_
 5. **`SqliteSessionService` perde uma chave nula do estado depois do reinício** (na 2.2.0). Contorno: sessões em `DatabaseSessionService`.
 6. **`yield` não encerra a função do nó.** Quem itera consome o gerador até o fim; todo `yield` de dado precisa de `return` logo depois.
 
+### Limites conhecidos
+
+- A API escuta só em `127.0.0.1`, sem autenticação e sem teto para o tamanho do corpo: quem chama é o RH, na mesma máquina.
+- Cada escrita pode durar até 60 segundos e o desligamento insiste em até 60 escritas por acesso. Num sistema que nunca responde, um desligamento só falha depois disso. Os dois limites são configuração.
+- Se um sistema falha até esgotar as tentativas, o pedido termina `falhou` e a trilha diz o que foi criado. Não há desfazer automático.
+- A conferência em código garante que time, cargo e nível existem no diretório, não que o RH os escreveu. Se o modelo devolver um valor que existe mas que o pedido não continha, a esteira segue; a trilha guarda a extração para conferência.
+
 ## Garantias
 
 Cada garantia aponta o arquivo e o trecho que a implementam. Os trechos são cópias literais do código.
