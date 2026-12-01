@@ -1,0 +1,25 @@
+# Hooks locais de commit: lint e formato com ruff, varredura de segredos com
+# gitleaks e cuidados básicos de texto.
+# dados/, nimbus/ e testes/ ficam de fora porque são o mundo externo do desafio
+# e não podem ser alterados; plans/spikes/ é evidência de pesquisa, guardada
+# como foi executada.
+exclude: ^(dados|nimbus|testes|plans/spikes|uv\.lock)
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: detect-private-key
