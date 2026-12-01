@@ -1,6 +1,6 @@
 [project]
 name = "nimbus"
-version = "0.1.2"
+version = "0.2.1"
 description = "Sistemas simulados, diretório e verificador da empresa Nimbus"
 requires-python = ">=3.12"
 dependencies = [
@@ -9,17 +9,21 @@ dependencies = [
     "mcp>=1.20,<2",
     "pydantic",
     "httpx",
+    "google-adk==2.2.0",
+    "sqlalchemy[asyncio]>=2,<3",
 ]
 
 [dependency-groups]
 dev = [
     "pytest",
+    "ruff>=0.17.6",
 ]
 
 [project.scripts]
 nimbus-sistemas = "nimbus.sistemas:main"
 nimbus-diretorio = "nimbus.diretorio_mcp:main"
 nimbus-verificar = "nimbus.verificar:main"
+nimbus-api = "esteira.api:main"
 
 [build-system]
 requires = ["uv_build"]
@@ -27,6 +31,22 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 module-root = ""
+# A solução é um segundo pacote na raiz, ao lado do mundo externo (`nimbus`).
+modules = ["esteira"]
 
 [tool.pytest.ini_options]
-testpaths = ["testes"]
+# testes/ é o mundo externo do desafio; tests/ é da solução.
+testpaths = ["testes", "tests"]
+
+[tool.ruff]
+# dados/, nimbus/ e testes/ são o mundo externo do desafio e não podem ser
+# alterados; plans/spikes/ é evidência de pesquisa, guardada como foi executada.
+line-length = 100
+target-version = "py312"
+extend-exclude = ["dados", "nimbus", "testes", "plans", "var"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+# RUF001 a RUF003 apontam aspas curvas e outros símbolos do português como
+# caracteres ambiguamente parecidos; aqui são intencionais.
+ignore = ["RUF001", "RUF002", "RUF003"]
